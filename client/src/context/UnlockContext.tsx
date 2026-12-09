@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { isStoreApp, ownsUnlock, onUnlockTransaction, UNLOCK_ID, buy, restore as iapRestore, getPrice } from "@/lib/iap";
+import { isStoreApp, isAndroidApp, ownsUnlock, onUnlockTransaction, UNLOCK_ID, buy, restore as iapRestore, getPrice } from "@/lib/iap";
 
 interface UnlockContextType {
   unlocked: boolean;
@@ -41,8 +41,15 @@ export function UnlockProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ios) return;
     // Check what the store says this account owns (works offline from the store's cache)
-    ownsUnlock().then(owned => { if (owned) markIOSUnlocked(true); });
+    // Android: restore first so Google Play purchases and promo codes redeemed in the
+    // Play Store get acknowledged (unacknowledged ones are refunded after 3 days).
+    const check = () => (isAndroidApp() ? iapRestore() : ownsUnlock())
+      .then(owned => { if (owned) markIOSUnlocked(true); }).catch(() => {});
+    check();
     onUnlockTransaction(() => markIOSUnlocked(true));
+    // Re-check when the app comes back to the front (e.g. after redeeming a code in the Play Store)
+    const onVis = () => { if (document.visibilityState === "visible") check(); };
+    document.addEventListener("visibilitychange", onVis);
     getPrice(UNLOCK_ID).then(setUnlockPrice);
   }, []);
 

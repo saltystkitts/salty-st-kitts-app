@@ -1,4 +1,5 @@
 import { usePageContent } from "@/lib/pageContent";
+import Linkify from "@/components/Linkify";
 import { byManualOrder } from "@/lib/order";
 import { Waves } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -72,7 +73,7 @@ export default function TheSaltPage() {
               <div className="px-4 py-3 space-y-3">
                 {post.body.split("\n\n").map((para, i) => (
                   <p key={i} className="text-sm text-foreground leading-relaxed">
-                    {para}
+                    <Linkify text={para} />
                   </p>
                 ))}
               </div>

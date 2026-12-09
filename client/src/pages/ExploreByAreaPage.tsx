@@ -1,4 +1,5 @@
 import { usePageContent } from "@/lib/pageContent";
+import Linkify from "@/components/Linkify";
 import { byDistanceFromFrigate } from "@/lib/distance";
 import { useState, useEffect } from "react";
 import { ChevronRight, ChevronDown, MapPin, X } from "lucide-react";
@@ -210,11 +211,11 @@ function StopCard({ stop, onClose }: { stop: Stop; onClose: () => void }) {
               🚧 {stop.closedNote.replace(/See: https?:\/\/\S+/, "").trim()}
             </div>
           )}
-          <p className="text-sm leading-relaxed text-foreground/90 mb-4">{stop.description}</p>
+          <p className="text-sm leading-relaxed text-foreground/90 mb-4"><Linkify text={stop.description} /></p>
           {stop.tip && (
             <div className="p-3 rounded-xl text-sm" style={{ background: "#1AAFCC11", borderLeft: "3px solid #1AAFCC" }}>
               <span className="font-semibold text-xs uppercase tracking-wide" style={{ color: "#1AAFCC" }}>🧂 Salty says</span>
-              <p className="mt-1 text-foreground/80">{stop.tip}</p>
+              <p className="mt-1 text-foreground/80"><Linkify text={stop.tip} /></p>
             </div>
           )}
         </div>

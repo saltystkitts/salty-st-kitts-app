@@ -1,4 +1,5 @@
 import { showDuration } from "@/lib/duration";
+import Linkify from "@/components/Linkify";
 import { useRoute, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -34,12 +35,12 @@ export default function StopDetail() {
         {showDuration(stop) && <span className="flex items-center gap-1"><Clock className="w-4 h-4" />{stop.duration}</span>}
         <span className="flex items-center gap-1"><MapPin className="w-4 h-4" />{stop.area}</span>
       </div>
-      <p className="text-base leading-relaxed mb-4">{stop.description}</p>
+      <p className="text-base leading-relaxed mb-4"><Linkify text={stop.description} /></p>
       {stop.tip?.trim() && (
 <div className="p-4 rounded-xl mb-4" style={{ background: config.bgColor }}>
         <div className="flex gap-2">
           <Lightbulb className="w-4 h-4 mt-0.5" style={{ color: config.textColor }} />
-          <p className="text-sm" style={{ color: config.textColor }}>{stop.tip}</p>
+          <p className="text-sm" style={{ color: config.textColor }}><Linkify text={stop.tip} color={config.textColor} /></p>
         </div>
       </div>
 )}

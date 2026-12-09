@@ -1,4 +1,5 @@
 import { showDuration } from "@/lib/duration";
+import Linkify from "@/components/Linkify";
 import { imgSrc } from "../lib/nativeApi";
 import type { Stop } from "@shared/schema";
 import { X, Clock, MapPin, Lightbulb, Navigation, ParkingCircle, Cigarette, Baby, Wifi, CreditCard, Shirt, Sun, Music, Lock } from "lucide-react";
@@ -155,7 +156,7 @@ export function StopSheet({ stop, onClose, paywalled = false, onUpgrade }: Props
               </div>
             </div>
           )}
-          <p className="text-sm text-foreground leading-relaxed">{stop.description}</p>
+          <p className="text-sm text-foreground leading-relaxed"><Linkify text={stop.description} /></p>
 
           {/* Attribute badges */}
           <AttributeBadges stop={stop} />
@@ -165,7 +166,7 @@ export function StopSheet({ stop, onClose, paywalled = false, onUpgrade }: Props
             <Lightbulb className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: config.textColor }} />
             <div>
               <div className="text-xs font-semibold mb-0.5" style={{ color: config.textColor }}>🧂 Salty says</div>
-              <p className="text-xs leading-relaxed" style={{ color: config.textColor }}>{stop.tip}</p>
+              <p className="text-xs leading-relaxed" style={{ color: config.textColor }}><Linkify text={stop.tip} color={config.textColor} /></p>
             </div>
           </div>
 )}
@@ -213,12 +214,12 @@ export function DesktopStopDetail({ stop, onClose, paywalled = false, onUpgrade 
           {showDuration(stop) && <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{stop.duration}</span>}
           <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{stop.area}</span>
         </div>
-        <p className="text-xs text-foreground leading-relaxed line-clamp-3">{stop.description}</p>
+        <p className="text-xs text-foreground leading-relaxed line-clamp-3"><Linkify text={stop.description} /></p>
         <AttributeBadges stop={stop} />
         {stop.tip?.trim() && (
 <div className="flex gap-2 p-2.5 rounded-lg" style={{ background: config.bgColor }}>
           <Lightbulb className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" style={{ color: config.textColor }} />
-          <p className="text-[13px] leading-relaxed" style={{ color: config.textColor }}>{stop.tip}</p>
+          <p className="text-[13px] leading-relaxed" style={{ color: config.textColor }}><Linkify text={stop.tip} color={config.textColor} /></p>
         </div>
 )}
         <Button onClick={handleDirections} size="sm" className="w-full gap-1.5 text-xs font-semibold">

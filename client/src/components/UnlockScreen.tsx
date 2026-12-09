@@ -32,7 +32,7 @@ export default function UnlockScreen({ onDismiss }: { onDismiss?: () => void }) 
     const owned = await restore();
     setBusy("");
     if (owned) onDismiss?.();
-    else setNote("No purchase found for this Apple ID.");
+    else setNote(isIOSApp() ? "No purchase found for this Apple ID." : "No purchase found for this Google account.");
   }
 
   async function handleUnlock() {
@@ -65,7 +65,7 @@ export default function UnlockScreen({ onDismiss }: { onDismiss?: () => void }) 
           {/* Logo */}
           <img src={saltyLogo} alt="Salty St Kitts" className="w-16 h-16 rounded-2xl object-cover mb-4 shadow-lg" />
           <h2 className="text-xl font-extrabold text-white text-center mb-0.5">{u.title}</h2>
-          <p className="text-sm mb-6" style={{ color: "#1AAFCC" }}>{u.subtitle}</p>
+          <p className="text-sm mb-6 text-center" style={{ color: "#1AAFCC" }}>{u.subtitle}</p>
 
           {/* Free vs Paid */}
           <div className="w-full rounded-2xl p-4 mb-5 space-y-2" style={{ background: "rgba(255,255,255,0.07)" }}>
@@ -159,7 +159,7 @@ export default function UnlockScreen({ onDismiss }: { onDismiss?: () => void }) 
               localStorage.setItem("salty_seen_paywall", "true");
               onDismiss?.();
             }}
-            className="mt-5 text-sm text-white/60 underline"
+            className="mt-5 w-full py-3 rounded-2xl text-base font-semibold text-white border-2 border-white/40 active:scale-[0.98] transition-transform"
           >
             {u.skip}
           </button>
