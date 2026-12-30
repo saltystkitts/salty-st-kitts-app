@@ -287,7 +287,19 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     const rows = await db.select().from(appSettings);
     const settings: Record<string, string> = {};
     rows.forEach((r: { key: string; value: string }) => settings[r.key] = r.value);
-    const valid = cleaned === settings["unlock_code_paid"]?.toUpperCase() || cleaned === settings["unlock_code_friends"]?.toUpperCase();
+    let valid = cleaned === settings["unlock_code_paid"]?.toUpperCase() || cleaned === settings["unlock_code_friends"]?.toUpperCase();
+    // Android app = friends link (/fam). Only while the link is on, and only until friends_cap free unlocks are used.
+    if (valid && req.headers.origin === "https://localhost") {
+      valid = false;
+      if (settings["friends_link"] === "on" && cleaned === settings["unlock_code_friends"]?.toUpperCase()) {
+        await pool.query("INSERT INTO app_settings (key, value) VALUES ('friends_used', '0') ON CONFLICT (key) DO NOTHING");
+        const r = await pool.query(
+          "UPDATE app_settings SET value = (value::int + 1)::text WHERE key = 'friends_used' AND value::int < $1",
+          [Number(settings["friends_cap"]) || 50],
+        );
+        valid = r.rowCount === 1;
+      }
+    }
     return res.json({ valid, stripeLink: settings["stripe_link"] ?? "" });
   });
 
@@ -326,14 +338,15 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   // ── Friends link: /fam (Android) ───────────────────────
   // Has the app: opens it unlocked. Doesn't: Google Play, then unlocked on first open. iPhone: App Store.
-  // Off unless setting friends_link = "on".
+  // Off unless setting friends_link = "on". Stops after friends_cap unlocks (friends_used counts them).
   app.get(["/fam", "/fam/"], async (req, res) => {
     const rows = await db.select().from(appSettings);
     const get = (k: string) => rows.find((r: { key: string; value: string }) => r.key === k)?.value ?? "";
     const code = get("unlock_code_friends").trim();
     const ua = String(req.headers["user-agent"] || "");
     res.set("Cache-Control", "no-store");
-    if (get("friends_link") !== "on" || !/^[A-Za-z0-9]+$/.test(code) || !/Android/i.test(ua)) return res.redirect(302, "/get");
+    const full = (Number(get("friends_used")) || 0) >= (Number(get("friends_cap")) || 50);
+    if (get("friends_link") !== "on" || full || !/^[A-Za-z0-9]+$/.test(code) || !/Android/i.test(ua)) return res.redirect(302, "/get");
     const play = `${PLAY_URL}&referrer=fam-${code}`;
     const open = `intent://fam/${code}#Intent;scheme=saltystkitts;package=com.saltystkitts.guide;S.browser_fallback_url=${encodeURIComponent(play)};end`;
     res.type("html").send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Salty St Kitts: The Guide</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1C3B5A;color:#fff;font-family:Roboto,sans-serif;text-align:center}main{width:100%;max-width:340px;padding:24px}img{width:96px;border-radius:22px}h1{font-size:24px}a{display:block;margin-top:18px;padding:16px;border-radius:16px;background:#E8614A;color:#fff;font-weight:700;font-size:18px;text-decoration:none}</style></head><body><main><img src="/icon-512.png" alt=""><h1>Salty St Kitts: The Guide</h1><a href="${open.replace(/&/g, "&amp;")}">Open the app</a></main></body></html>`);
