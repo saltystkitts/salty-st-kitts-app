@@ -324,6 +324,21 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.type("html").send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Salty St Kitts: The Guide</title><link rel="icon" href="/icon-192.png"><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1b3a5c;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:center}main{max-width:360px;padding:32px 24px}img{width:96px;height:96px;border-radius:22px}h1{font-size:26px;margin:18px 0 6px}p{font-size:17px;line-height:1.45;color:rgba(255,255,255,.85);margin:10px 0}.soon{font-weight:700;color:#5fd0e0;font-size:19px;margin-top:22px}.btn{display:block;margin:18px 0 0;padding:16px;border-radius:16px;background:#e0614a;color:#fff;font-weight:700;font-size:18px;text-decoration:none}.btn.alt{background:#fff;color:#1b3a5c}.small{font-size:15px;margin-top:22px}.small a{color:#5fd0e0}</style></head><body><main><img src="/icon-512.png" alt="Salty St Kitts"><h1>Salty St Kitts: The Guide</h1><p>Salty's favorite spots and local tips for St Kitts.</p>${body}</main></body></html>`);
   });
 
+  // ── Friends link: /fam (Android) ───────────────────────
+  // Has the app: opens it unlocked. Doesn't: Google Play, then unlocked on first open. iPhone: App Store.
+  // Off unless setting friends_link = "on".
+  app.get(["/fam", "/fam/"], async (req, res) => {
+    const rows = await db.select().from(appSettings);
+    const get = (k: string) => rows.find((r: { key: string; value: string }) => r.key === k)?.value ?? "";
+    const code = get("unlock_code_friends").trim();
+    const ua = String(req.headers["user-agent"] || "");
+    res.set("Cache-Control", "no-store");
+    if (get("friends_link") !== "on" || !/^[A-Za-z0-9]+$/.test(code) || !/Android/i.test(ua)) return res.redirect(302, "/get");
+    const play = `${PLAY_URL}&referrer=fam-${code}`;
+    const open = `intent://fam/${code}#Intent;scheme=saltystkitts;package=com.saltystkitts.guide;S.browser_fallback_url=${encodeURIComponent(play)};end`;
+    res.type("html").send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Salty St Kitts: The Guide</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1C3B5A;color:#fff;font-family:Roboto,sans-serif;text-align:center}main{width:100%;max-width:340px;padding:24px}img{width:96px;border-radius:22px}h1{font-size:24px}a{display:block;margin-top:18px;padding:16px;border-radius:16px;background:#E8614A;color:#fff;font-weight:700;font-size:18px;text-decoration:none}</style></head><body><main><img src="/icon-512.png" alt=""><h1>Salty St Kitts: The Guide</h1><a href="${open.replace(/&/g, "&amp;")}">Open the app</a></main></body></html>`);
+  });
+
   // ── Public: get Stripe link ────────────────────────────
   app.get("/api/stripe-link", async (_req, res) => {
     const rows = await db.select().from(appSettings).where(eq(appSettings.key, "stripe_link"));
