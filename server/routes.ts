@@ -324,6 +324,16 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.type("html").send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Salty St Kitts: The Guide</title><link rel="icon" href="/icon-192.png"><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1b3a5c;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:center}main{max-width:360px;padding:32px 24px}img{width:96px;height:96px;border-radius:22px}h1{font-size:26px;margin:18px 0 6px}p{font-size:17px;line-height:1.45;color:rgba(255,255,255,.85);margin:10px 0}.soon{font-weight:700;color:#5fd0e0;font-size:19px;margin-top:22px}.btn{display:block;margin:18px 0 0;padding:16px;border-radius:16px;background:#e0614a;color:#fff;font-weight:700;font-size:18px;text-decoration:none}.btn.alt{background:#fff;color:#1b3a5c}.small{font-size:15px;margin-top:22px}.small a{color:#5fd0e0}</style></head><body><main><img src="/icon-512.png" alt="Salty St Kitts"><h1>Salty St Kitts: The Guide</h1><p>Salty's favorite spots and local tips for St Kitts.</p>${body}</main></body></html>`);
   });
 
+  // ── Friends & family link: /fam ────────────────────────
+  // Opens the website version already unlocked (same as entering the friends code). No store, no code.
+  // Turn it off with setting friends_link = "off".
+  app.get(["/fam", "/fam/"], async (_req, res) => {
+    const rows = await db.select().from(appSettings).where(eq(appSettings.key, "friends_link"));
+    res.set("Cache-Control", "no-store");
+    if (rows[0]?.value === "off") return res.redirect(302, "/");
+    res.type("html").send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Salty St Kitts: The Guide</title><meta property="og:title" content="Salty St Kitts: The Guide"><meta property="og:image" content="https://app.saltystkitts.com/icon-512.png"><link rel="icon" href="/icon-192.png"></head><body style="margin:0;background:#1C3B5A"><script>try{localStorage.setItem("salty_unlocked","true")}catch(e){}location.replace("/")</script></body></html>`);
+  });
+
   // ── Public: get Stripe link ────────────────────────────
   app.get("/api/stripe-link", async (_req, res) => {
     const rows = await db.select().from(appSettings).where(eq(appSettings.key, "stripe_link"));
