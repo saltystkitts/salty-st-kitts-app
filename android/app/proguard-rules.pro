@@ -29,3 +29,5 @@
 -keep class com.android.billingclient.** { *; }
 -keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
 -dontwarn org.apache.cordova.**
+-keep class com.android.installreferrer.** { *; }
+-keep class com.google.android.finsky.externalreferrer.** { *; }

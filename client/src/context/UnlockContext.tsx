@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { isStoreApp, isAndroidApp, ownsUnlock, onUnlockTransaction, UNLOCK_ID, buy, restore as iapRestore, getPrice } from "@/lib/iap";
+import { unlockedByInstallLink } from "@/lib/installLink";
 
 interface UnlockContextType {
   unlocked: boolean;
@@ -45,10 +46,16 @@ export function UnlockProvider({ children }: { children: ReactNode }) {
     // Play Store get acknowledged (unacknowledged ones are refunded after 3 days).
     const check = () => (isAndroidApp() ? iapRestore() : ownsUnlock())
       .then(owned => { if (owned) markIOSUnlocked(true); }).catch(() => {});
+    const checkInstallLink = () => {
+      if (localStorage.getItem(IOS_KEY) === "true") return;
+      unlockedByInstallLink().then(ok => { if (ok) markIOSUnlocked(true); });
+    };
     check();
+    checkInstallLink();
     onUnlockTransaction(() => markIOSUnlocked(true));
     // Re-check when the app comes back to the front (e.g. after redeeming a code in the Play Store)
-    const onVis = () => { if (document.visibilityState === "visible") check(); };
+    const onVis = () => { if (document.visibilityState === "visible") { check(); checkInstallLink(); } };
+    window.addEventListener("online", checkInstallLink);
     document.addEventListener("visibilitychange", onVis);
     getPrice(UNLOCK_ID).then(setUnlockPrice);
   }, []);
