@@ -1,5 +1,6 @@
 import { showDuration } from "@/lib/duration";
 import Linkify from "@/components/Linkify";
+import { useUnlock } from "../context/UnlockContext";
 import { imgSrc } from "../lib/nativeApi";
 import type { Stop } from "@shared/schema";
 import { X, Clock, MapPin, Lightbulb, Navigation, ParkingCircle, Cigarette, Baby, Wifi, CreditCard, Shirt, Sun, Music, Lock } from "lucide-react";
@@ -96,6 +97,9 @@ function AttributeBadges({ stop }: { stop: Stop }) {
 }
 
 export function StopSheet({ stop, onClose, paywalled = false, onUpgrade }: Props) {
+  // Store apps show the store's own price (blank until it loads); the website shows $8.69
+  const { ios, unlockPrice } = useUnlock();
+  const lockedLabel = `Get Directions · Unlock ${ios ? unlockPrice ?? "" : "$8.69"}`.trim();
   if (!stop) return null;
   const config = CATEGORY_CONFIG[stop.category as keyof typeof CATEGORY_CONFIG] ?? CATEGORY_CONFIG.historical;
 
@@ -173,7 +177,7 @@ export function StopSheet({ stop, onClose, paywalled = false, onUpgrade }: Props
 
           <Button onClick={handleDirections} className="w-full gap-2 font-semibold" data-testid="get-directions">
             {paywalled ? <Lock className="w-4 h-4" /> : <Navigation className="w-4 h-4" />}
-            {paywalled ? "Get Directions · Unlock $8.69" : "Get Directions"}
+            {paywalled ? lockedLabel : "Get Directions"}
           </Button>
         </div>
         <div className="h-4" />
@@ -183,6 +187,9 @@ export function StopSheet({ stop, onClose, paywalled = false, onUpgrade }: Props
 }
 
 export function DesktopStopDetail({ stop, onClose, paywalled = false, onUpgrade }: Props) {
+  // Store apps show the store's own price (blank until it loads); the website shows $8.69
+  const { ios, unlockPrice } = useUnlock();
+  const lockedLabel = `Get Directions · Unlock ${ios ? unlockPrice ?? "" : "$8.69"}`.trim();
   if (!stop) return null;
   const config = CATEGORY_CONFIG[stop.category as keyof typeof CATEGORY_CONFIG] ?? CATEGORY_CONFIG.historical;
 
@@ -224,7 +231,7 @@ export function DesktopStopDetail({ stop, onClose, paywalled = false, onUpgrade 
 )}
         <Button onClick={handleDirections} size="sm" className="w-full gap-1.5 text-xs font-semibold">
           {paywalled ? <Lock className="w-3.5 h-3.5" /> : <Navigation className="w-3.5 h-3.5" />}
-          {paywalled ? "Get Directions · Unlock $8.69" : "Get Directions"}
+          {paywalled ? lockedLabel : "Get Directions"}
         </Button>
       </div>
     </div>

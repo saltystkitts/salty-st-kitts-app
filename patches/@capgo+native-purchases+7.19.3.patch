@@ -1,0 +1,56 @@
+diff --git a/node_modules/@capgo/native-purchases/android/src/main/java/ee/forgr/nativepurchases/NativePurchasesPlugin.java b/node_modules/@capgo/native-purchases/android/src/main/java/ee/forgr/nativepurchases/NativePurchasesPlugin.java
+index dfb6cca..161ef94 100644
+--- a/node_modules/@capgo/native-purchases/android/src/main/java/ee/forgr/nativepurchases/NativePurchasesPlugin.java
++++ b/node_modules/@capgo/native-purchases/android/src/main/java/ee/forgr/nativepurchases/NativePurchasesPlugin.java
+@@ -578,6 +578,13 @@ public class NativePurchasesPlugin extends Plugin {
+                                 }
+                                 productDetailsParams.setOfferToken(selectedOfferDetails.getOfferToken());
+                                 Log.d(TAG, "Set offer token: " + selectedOfferDetails.getOfferToken());
++                            } else {
++                                // Google Play discount offers only apply when their offer token is passed
++                                ProductDetails.OneTimePurchaseOfferDetails oneTimeOffer = bestOneTimeOffer(productDetailsItem);
++                                String oneTimeOfferToken = oneTimeOffer != null ? oneTimeOffer.getOfferToken() : null;
++                                if (oneTimeOfferToken != null && !oneTimeOfferToken.isEmpty()) {
++                                    productDetailsParams.setOfferToken(oneTimeOfferToken);
++                                }
+                             }
+                             productDetailsParamsList.add(productDetailsParams.build());
+                         }
+@@ -680,6 +687,19 @@ public class NativePurchasesPlugin extends Plugin {
+         Log.d(TAG, "restorePurchases() completed");
+     }
+ 
++    /** Cheapest offer this customer can buy now (includes Play Console discounts); skips rentals and pre-orders. */
++    private static ProductDetails.OneTimePurchaseOfferDetails bestOneTimeOffer(ProductDetails productDetails) {
++        ProductDetails.OneTimePurchaseOfferDetails best = null;
++        List<ProductDetails.OneTimePurchaseOfferDetails> offers = productDetails.getOneTimePurchaseOfferDetailsList();
++        if (offers != null) {
++            for (ProductDetails.OneTimePurchaseOfferDetails offer : offers) {
++                if (offer.getRentalDetails() != null || offer.getPreorderDetails() != null) continue;
++                if (best == null || offer.getPriceAmountMicros() < best.getPriceAmountMicros()) best = offer;
++            }
++        }
++        return best != null ? best : productDetails.getOneTimePurchaseOfferDetails();
++    }
++
+     private void querySingleProductDetails(String productIdentifier, String productType, PluginCall call) {
+         Log.d(TAG, "querySingleProductDetails() called");
+         Log.d(TAG, "Product identifier: " + productIdentifier);
+@@ -742,7 +762,7 @@ public class NativePurchasesPlugin extends Plugin {
+                             Log.d(TAG, "Processing as in-app product");
+                             product.put("identifier", productDetails.getProductId());
+                             ProductDetails.OneTimePurchaseOfferDetails oneTimeOfferDetails =
+-                                productDetails.getOneTimePurchaseOfferDetails();
++                                bestOneTimeOffer(productDetails);
+                             if (oneTimeOfferDetails == null) {
+                                 Log.w(TAG, "No one-time purchase offer details found for product: " + productDetails.getProductId());
+                                 closeBillingClient();
+@@ -887,7 +907,7 @@ public class NativePurchasesPlugin extends Plugin {
+                                 product.put("identifier", productDetails.getProductId());
+ 
+                                 ProductDetails.OneTimePurchaseOfferDetails oneTimeOfferDetails =
+-                                    productDetails.getOneTimePurchaseOfferDetails();
++                                    bestOneTimeOffer(productDetails);
+                                 if (oneTimeOfferDetails == null) {
+                                     Log.w(TAG, "No one-time purchase offer details found for product: " + productDetails.getProductId());
+                                     continue;

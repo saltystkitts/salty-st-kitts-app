@@ -3,7 +3,7 @@ import { useUnlock } from "../context/UnlockContext";
 import { X } from "lucide-react";
 import saltyLogo from "@assets/salty-icon-new.png";
 import { usePageContent } from "@/lib/pageContent";
-import { openRedeemCode, isIOSApp } from "@/lib/iap";
+import { openRedeemCode, isIOSApp, withPrice } from "@/lib/iap";
 
 export default function UnlockScreen({ onDismiss }: { onDismiss?: () => void }) {
   const { unlock, stripeLink, ios, unlockPrice, buyUnlock, restore } = useUnlock();
@@ -16,8 +16,9 @@ export default function UnlockScreen({ onDismiss }: { onDismiss?: () => void }) 
   const [busy, setBusy] = useState<"" | "buy" | "restore">("");
   const [note, setNote] = useState("");
 
-  // iPhone: show Apple's local price (e.g. CA$ for Canadians) in place of $8.69
-  const buttonText = ios && unlockPrice ? u.button.replace("$8.69", unlockPrice) : u.button;
+  // Store apps: show the real store price (local currency, sales) in place of $8.69
+  const priced = (t: string) => withPrice(t, ios ? unlockPrice : null);
+  const buttonText = priced(u.button);
 
   async function handleBuy() {
     setBusy("buy"); setNote("");
@@ -65,7 +66,7 @@ export default function UnlockScreen({ onDismiss }: { onDismiss?: () => void }) 
           {/* Logo */}
           <img src={saltyLogo} alt="Salty St Kitts" className="w-16 h-16 rounded-2xl object-cover mb-4 shadow-lg" />
           <h2 className="text-xl font-extrabold text-white text-center mb-0.5">{u.title}</h2>
-          <p className="text-sm mb-6 text-center" style={{ color: "#1AAFCC" }}>{u.subtitle}</p>
+          <p className="text-sm mb-6 text-center" style={{ color: "#1AAFCC" }}>{priced(u.subtitle)}</p>
 
           {/* Free vs Paid */}
           <div className="w-full rounded-2xl p-4 mb-5 space-y-2" style={{ background: "rgba(255,255,255,0.07)" }}>
@@ -77,7 +78,7 @@ export default function UnlockScreen({ onDismiss }: { onDismiss?: () => void }) 
                 </div>
               </div>
               <div>
-                <p className="text-[12px] font-bold uppercase tracking-wide mb-1.5" style={{ color: "#1AAFCC" }}>{u.paid_label}</p>
+                <p className="text-[12px] font-bold uppercase tracking-wide mb-1.5" style={{ color: "#1AAFCC" }}>{priced(u.paid_label)}</p>
                 <div className="space-y-1.5 text-xs text-white/80">
                   {u.paid_items.filter(Boolean).map((t, i) => <div key={i}>{t}</div>)}
                 </div>

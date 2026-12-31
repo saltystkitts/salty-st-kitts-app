@@ -50,14 +50,16 @@ export function UnlockProvider({ children }: { children: ReactNode }) {
       if (localStorage.getItem(IOS_KEY) === "true") return;
       unlockedByInstallLink().then(ok => { if (ok) markIOSUnlocked(true); });
     };
+    // Keep the last known price if a lookup fails
+    const refreshPrice = () => getPrice(UNLOCK_ID).then(p => { if (p) setUnlockPrice(p); });
     check();
     checkInstallLink();
+    refreshPrice();
     onUnlockTransaction(() => markIOSUnlocked(true));
     // Re-check when the app comes back to the front (e.g. after redeeming a code in the Play Store)
-    const onVis = () => { if (document.visibilityState === "visible") { check(); checkInstallLink(); } };
+    const onVis = () => { if (document.visibilityState === "visible") { check(); checkInstallLink(); refreshPrice(); } };
     window.addEventListener("online", checkInstallLink);
     document.addEventListener("visibilitychange", onVis);
-    getPrice(UNLOCK_ID).then(setUnlockPrice);
   }, []);
 
   async function buyUnlock() {

@@ -11,13 +11,26 @@ export const isAndroidApp = () => Capacitor.getPlatform() === "android";
 /** True inside either store app (Apple or Google billing). */
 export const isStoreApp = () => isIOSApp() || isAndroidApp();
 
+// The Android plugin shares one billing connection, so overlapping calls cancel each other.
+// Store lookups run one at a time; a stuck one stops holding up the rest after 10 seconds.
+let storeQueue: Promise<unknown> = Promise.resolve();
+function queued<T>(fn: () => Promise<T>): Promise<T> {
+  const run = storeQueue.then(fn);
+  storeQueue = Promise.race([run.catch(() => {}), new Promise(r => setTimeout(r, 10000))]);
+  return run;
+}
+
+/** Swaps the standard price in our wording for the real store price (local currency, sales). */
+export const withPrice = (text: string, price: string | null) =>
+  price ? text.replaceAll("$8.69", () => price) : text;
+
 const validPurchase = (p: any) =>
   p && p.productIdentifier === UNLOCK_ID && !p.revocationDate &&
   (!isAndroidApp() || p.purchaseState === undefined || String(p.purchaseState) === "1" || String(p.purchaseState).toUpperCase() === "PURCHASED");
 
 export async function ownsUnlock(): Promise<boolean> {
   try {
-    const { purchases } = await NativePurchases.getPurchases({ productType: PURCHASE_TYPE.INAPP });
+    const { purchases } = await queued(() => NativePurchases.getPurchases({ productType: PURCHASE_TYPE.INAPP }));
     return (purchases || []).some(validPurchase);
   } catch {
     return false;
@@ -26,7 +39,7 @@ export async function ownsUnlock(): Promise<boolean> {
 
 export async function getPrice(id: string): Promise<string | null> {
   try {
-    const { product } = await NativePurchases.getProduct({ productIdentifier: id, productType: PURCHASE_TYPE.INAPP });
+    const { product } = await queued(() => NativePurchases.getProduct({ productIdentifier: id, productType: PURCHASE_TYPE.INAPP }));
     return (product as any)?.priceString || null;
   } catch {
     return null;
@@ -36,6 +49,7 @@ export async function getPrice(id: string): Promise<string | null> {
 /** Returns "ok", "cancelled", or an error message. */
 export async function buy(id: string): Promise<"ok" | "cancelled" | string> {
   try {
+    await storeQueue;
     // The beer is consumable: on Android it must be consumed so it can be bought again.
     const t: any = await NativePurchases.purchaseProduct({ productIdentifier: id, productType: PURCHASE_TYPE.INAPP, quantity: 1, isConsumable: id === BEER_ID });
     return t && t.productIdentifier ? "ok" : "cancelled";
@@ -47,7 +61,7 @@ export async function buy(id: string): Promise<"ok" | "cancelled" | string> {
 }
 
 export async function restore(): Promise<boolean> {
-  try { await NativePurchases.restorePurchases(); } catch {}
+  try { await queued(() => NativePurchases.restorePurchases()); } catch {}
   return ownsUnlock();
 }
 
