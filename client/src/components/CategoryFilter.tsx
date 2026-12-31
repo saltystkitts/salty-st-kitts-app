@@ -3,11 +3,11 @@ import { usePageContent } from "@/lib/pageContent";
 
 const CATEGORIES: { value: Category; emoji: string }[] = [
   { value: "all",            emoji: "🌴" },
+  { value: "food_nightlife", emoji: "🍹" },
+  { value: "loot",           emoji: "🥑" },
   { value: "beach",          emoji: "🏖️" },
   { value: "historical",     emoji: "🏛️" },
   { value: "nature",         emoji: "🌿" },
-  { value: "loot",           emoji: "🥑" },
-  { value: "food_nightlife", emoji: "🍹" },
 ];
 
 interface Props {

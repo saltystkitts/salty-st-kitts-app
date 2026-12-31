@@ -10,7 +10,7 @@ export function byManualOrder<T extends { sortOrder?: number | null; id: number 
 export const MANUAL_ORDER_CATEGORIES = ["loot", "food_nightlife"];
 
 /** The order groups appear in under "All". */
-const ALL_GROUP_ORDER = ["beach", "historical", "nature", "loot", "food_nightlife"];
+const ALL_GROUP_ORDER = ["food_nightlife", "loot", "beach", "historical", "nature"];
 
 /** Grocery + Lime & Dine use your order; everything else runs out from Frigate Bay.
  *  "All" shows groups in ALL_GROUP_ORDER, each sorted the way its own tab is. */
